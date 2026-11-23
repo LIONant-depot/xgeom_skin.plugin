@@ -490,7 +490,7 @@ namespace xgeom_skin_editor::preview
 
             // The grid sits at the bottom of the geometry
             xmath::fvec3 BoxMin = Geom.m_BBox.m_Min, BoxMax = Geom.m_BBox.m_Max;
-            xeditor_tools::grid::Draw(CmdBuffer, m_View.getW2C(), m_View.getPosition(), m_ShadowL2C, Settings.m_bGridToYMin ? BoxMin.m_Y : 0.0f);
+            xeditor_tools::grid::Draw(CmdBuffer, m_View.getW2C(), m_View.getPosition(), m_ShadowL2C, Settings.m_bGridToYMin ? BoxMin.m_Y : 0.0f, { 0.0f, 0.0f }, &m_RenderView.m_OverlaySource);
 
             if (Geom.m_nVertices)
             {
