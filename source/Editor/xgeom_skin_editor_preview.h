@@ -475,7 +475,7 @@ namespace xgeom_skin_editor::preview
             const auto w2C = m_View.getW2C() * xmath::fmat4::fromTranslation(m_View.getPosition());
             std::array  StaticSSBO{ &Geom.ClusterBuffer(), &m_BoneMatrices, &Geom.BoneMapBuffer() };
 
-            if (Geom.m_nVertices && Settings.m_bWireFrame)
+            if (m_RenderView.m_OverlayPhase != 0 && Geom.m_nVertices && Settings.m_bWireFrame)     // (once: in the second overlay pass)
             {
                 CmdBuffer.setPipelineInstance(m_WireInstance, StaticSSBO);
                 CmdBuffer.setStreamingBuffers({ &Geom.IndexBuffer(), 2 });      // the index buffer and stream 0
@@ -490,7 +490,9 @@ namespace xgeom_skin_editor::preview
 
             // The grid sits at the bottom of the geometry
             xmath::fvec3 BoxMin = Geom.m_BBox.m_Min, BoxMax = Geom.m_BBox.m_Max;
-            xeditor_tools::grid::Draw(CmdBuffer, m_View.getW2C(), m_View.getPosition(), m_ShadowL2C, Settings.m_bGridToYMin ? BoxMin.m_Y : 0.0f, { 0.0f, 0.0f }, &m_RenderView.m_OverlaySource);
+            xeditor_tools::grid::Draw(CmdBuffer, m_View.getW2C(), m_View.getPosition(), m_ShadowL2C, Settings.m_bGridToYMin ? BoxMin.m_Y : 0.0f, { 0.0f, 0.0f }, &m_RenderView.m_OverlaySource
+                                    , m_RenderView.m_OverlayPhase == 0 ? 1 : 2);     // (the fill in the first overlay pass, the lines in the second)
+            if (m_RenderView.m_OverlayPhase == 0) return;          // (the rest once, in the second pass)
 
             if (Geom.m_nVertices)
             {
