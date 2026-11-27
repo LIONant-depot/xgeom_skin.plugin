@@ -67,7 +67,7 @@ xresource::loader< xrsc::geom_skin_type_guid_v >::data_type* xresource::loader< 
         }
         if (const char* pErr = pXGPUGeom->ValidateBoneAddressing(nBones); pErr)
         {
-            assert(false && "Corrupt xgeom_skin bone addressing");
+            std::printf("[GeomSkin] ERROR: %s (%zu bones in its skeleton) - not loaded; recompile the skin (its skeleton changed?)\n", pErr, nBones); std::fflush(stdout);      // (was an assert: a skin compiled against a bigger skeleton killed the editor, 2026-11-27)
             xserializer::default_memory_handler_v.Free(xserializer::mem_type{ .m_bUnique = true }, pXGPUGeom);
             return nullptr;
         }
