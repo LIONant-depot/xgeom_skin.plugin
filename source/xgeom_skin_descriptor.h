@@ -593,9 +593,12 @@ namespace xgeom_skin
         // with it off the AnimationRef is empty and the generated skeleton is let go (the user picks one). Returns whether something changed.
         bool SyncImportedAnimation(xresource::instance_guid Owner, bool bHasAnimations) noexcept
         {
-            const auto Skeleton  = m_bImportSkeletonAndAnimation ? ImportedSkeleton(Owner) : (m_SkeletonRef.m_Instance == ImportedSkeleton(Owner) ? xresource::instance_guid{} : m_SkeletonRef.m_Instance);
-            const auto Animation = m_bImportSkeletonAndAnimation && bHasAnimations ? ImportedAnimations(Owner) : xresource::instance_guid{};
-            const bool bChanged  = m_SkeletonRef.m_Instance != Skeleton || m_AnimationRef.m_Instance != Animation;
+            const bool bImport   = m_bImportSkeletonAndAnimation && !m_ImportAsset.empty();      // (nothing imported yet: no generated skeleton to point at - a red guid of nothing confused Tomas, 2026-11-27)
+            const auto Skeleton  = bImport ? ImportedSkeleton(Owner) : (m_SkeletonRef.m_Instance == ImportedSkeleton(Owner) ? xresource::instance_guid{} : m_SkeletonRef.m_Instance);
+            const auto Animation = bImport && bHasAnimations ? ImportedAnimations(Owner) : xresource::instance_guid{};
+            bool bChanged        = m_SkeletonRef.m_Instance != Skeleton || m_AnimationRef.m_Instance != Animation;
+            if (m_bMergeAllMeshes && m_AllMeshesDetails.m_Name.empty() && !m_ImportAsset.empty())      // (the merged mesh is named after the file it comes from; the user may rename it - an empty name was an error, Tomas 2026-11-27)
+                if (auto N = NameOfFile(m_ImportAsset); !N.empty()) { m_AllMeshesDetails.m_Name = std::move(N); bChanged = true; }
             m_SkeletonRef.m_Instance  = Skeleton;
             m_AnimationRef.m_Instance = Animation;
             return bChanged;
