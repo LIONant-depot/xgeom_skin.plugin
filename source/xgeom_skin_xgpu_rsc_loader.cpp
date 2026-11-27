@@ -42,6 +42,7 @@ xresource::loader< xrsc::geom_skin_type_guid_v >::data_type* xresource::loader< 
     xserializer::stream Stream;
     if (auto Err = Stream.Load(Path, pGeom); Err)
     {
+        std::printf("[GeomSkin] %S not loaded: %s\n", Path.c_str(), Err.getMessage().data()); std::fflush(stdout);      // (a missing one too: it said nothing, the editor showed only 'could not be loaded')
         return nullptr;
     }
 

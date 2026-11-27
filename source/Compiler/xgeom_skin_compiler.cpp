@@ -1607,6 +1607,23 @@ xerr ConvertToCompilerMesh(void)
                 if (auto Err = xskeleton_desc::merge::BuildManifest<state>(Skeleton, m_RawSkeleton, m_Descriptor.m_ResolvedSkeletonBones
                     , [&](std::string Text) { LogMessage(xresource_pipeline::msg_type::WARNING, std::move(Text)); }); Err)
                     return Err;
+                // A skeleton that drops bones (DropUnusedRig, UnknownBones Delete: decided from the file's skin weights, which this re-derivation
+                // does not repeat) is read from its compiled manifest when there is one - the skeleton compiles after this skin, and its manifest
+                // is a dependency of this skin, so a change converges in two compiles (Dead Man did not load: 422 bones here, 313 in the skeleton)
+                if (Skeleton.m_bDropUnusedRig || Skeleton.m_UnknownBones == xskeleton_desc::unknown_bones::DELETE)
+                {
+                    const auto Path = std::filesystem::path(m_ProjectPaths.m_Project) / xskeleton_desc::ManifestRelativePath(m_Descriptor.m_SkeletonRef.m_Instance.m_Value);
+                    std::error_code Ec;
+                    if (std::filesystem::exists(Path, Ec))
+                    {
+                        xtextfile::stream File; xproperty::settings::context C; xskeleton_desc::bone_manifest Compiled;
+                        if (!File.Open(true, Path.wstring(), xtextfile::file_type::TEXT) && !xproperty::sprop::serializer::Stream(File, Compiled, C))
+                        {
+                            LogMessage(xresource_pipeline::msg_type::INFO, std::format("The skeleton drops bones: the bone map is its compiled one ({} bones, {} as the import makes it)", Compiled.m_Bones.size(), m_Descriptor.m_ResolvedSkeletonBones.m_Bones.size()));
+                            m_Descriptor.m_ResolvedSkeletonBones = std::move(Compiled);
+                        }
+                    }
+                }
             }
 
             // The skin follows its skeleton (a PreTransform edit moves the bind poses, so the vertices must follow): it compiles again whenever the skeleton does.
@@ -1614,7 +1631,11 @@ xerr ConvertToCompilerMesh(void)
             if (!m_Descriptor.m_SkeletonRef.empty())
             {
                 const auto Skeleton = m_Descriptor.m_SkeletonRef.m_Instance.m_Value;
-                if (m_bImportedSkeleton) m_Dependencies.m_Assets.push_back(std::format(L"Descriptors/Skeleton/{:02X}/{:02X}/{:X}.desc/Descriptor.txt", Skeleton & 0xff, (Skeleton >> 8) & 0xff, Skeleton));
+                if (m_bImportedSkeleton)
+                {
+                    m_Dependencies.m_Assets.push_back(std::format(L"Descriptors/Skeleton/{:02X}/{:02X}/{:X}.desc/Descriptor.txt", Skeleton & 0xff, (Skeleton >> 8) & 0xff, Skeleton));
+                    m_Dependencies.m_Assets.push_back(xskeleton_desc::ManifestRelativePath(Skeleton));      // (the skeleton compiles after this skin: when its bones change, this skin compiles again with them - Dead Man did not load after a rig drop)
+                }
                 else
                 {
                     m_Dependencies.m_Resources.push_back({ m_Descriptor.m_SkeletonRef.m_Instance, xrsc::skeleton_type_guid_v });
