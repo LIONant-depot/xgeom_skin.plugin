@@ -30,13 +30,21 @@ namespace xgeom_skin_editor
         void Render(xgeom_skin::xgpu::geom& Geom, const xskeleton::skeleton& Skel, std::span<const xmath::fmat4> Worlds, const xskeleton_editor::skeleton_viewport& V
                    , const ImVec2& Min, const ImVec2& Avail, const bool& bOpen) noexcept
         {
+            RenderCam(Geom, Skel, Worlds, V.m_Scene.m_View, V.m_Scene.m_Center, V.m_Scene.m_Radius, Min, Avail, bOpen);
+        }
+
+        // The same with the camera given directly (an editor with its own scene: the Skeleton editor's Test mode)
+        template<class T_VIEW>
+        void RenderCam(xgeom_skin::xgpu::geom& Geom, const xskeleton::skeleton& Skel, std::span<const xmath::fmat4> Worlds, const T_VIEW& Cam, const xmath::fvec3& Center, float Radius
+                      , const ImVec2& Min, const ImVec2& Avail, const bool& bOpen) noexcept
+        {
             auto* pHost   = xeditor::host::current();
             auto* pWindow = pHost ? pHost->find<xgpu::window>() : nullptr;
             if (!pWindow || !m_bInit || Worlds.empty()) return;
             if (m_pMaterialsOf != &Geom) { m_View.RebuildMaterials(Geom); m_pMaterialsOf = &Geom; }     // (as the Skin editor on load)
-            m_View.m_View   = V.m_Scene.m_View;
-            m_View.m_Center = V.m_Scene.m_Center;
-            m_View.m_Radius = V.m_Scene.m_Radius;
+            m_View.m_View   = Cam;
+            m_View.m_Center = Center;
+            m_View.m_Radius = Radius;
             m_Worlds.assign(Worlds.begin(), Worlds.end());
             m_View.UploadBones(Skel, m_Worlds, preview::pose_type::ANIMATION_POSE);
             xmath::fbbox B{ xmath::fvec3(1e30f), xmath::fvec3(-1e30f) };
