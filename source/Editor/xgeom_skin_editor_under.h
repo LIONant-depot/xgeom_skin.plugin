@@ -66,9 +66,13 @@ namespace xgeom_skin_editor
         // made on another import of the same character (other helpers, other order, other scale) still follows. Out: the skin's worlds.
         void PoseFrom(const xskeleton::skeleton& Src, std::span<const xmath::fmat4> SrcWorlds, const xskeleton::skeleton& Skin, std::vector<xmath::fmat4>& Out) noexcept
         {
-            if (m_pMapSrc != &Src || m_pMapSkin != &Skin)
+            // keyed by the skeletons' content, not only their address: a recompiled skeleton (a rig drop: fewer bones) can come back at the
+            // same address, and the old name map and rest poses then posed the skin with the wrong bones (Tomas 2026-11-28: "the skin goes crazy")
+            auto Sig = [](const xskeleton::skeleton& K) { std::uint64_t h = K.getBones().size(); for (const auto& N : K.getBoneNames()) h = h * 1099511628211ull ^ N.m_NameHash; return h; };
+            const std::uint64_t SigSrc = Sig(Src), SigSkin = Sig(Skin);
+            if (m_pMapSrc != &Src || m_pMapSkin != &Skin || SigSrc != m_SigSrc || SigSkin != m_SigSkin)
             {
-                m_pMapSrc = &Src; m_pMapSkin = &Skin;
+                m_pMapSrc = &Src; m_pMapSkin = &Skin; m_SigSrc = SigSrc; m_SigSkin = SigSkin;
                 xgpu::tools::editors::ComputeRestBoneWorlds(Src, m_SrcRest);
                 xgpu::tools::editors::ComputeRestBoneWorlds(Skin, m_SkinRest);
                 m_SrcInvRest.resize(m_SrcRest.size()); for (std::size_t i = 0; i < m_SrcRest.size(); ++i) m_SrcInvRest[i] = m_SrcRest[i].Inverse();
@@ -102,6 +106,7 @@ namespace xgeom_skin_editor
             if (bRest) Out = m_SkinRest;
         }
         const xskeleton::skeleton*  m_pMapSrc = nullptr; const xskeleton::skeleton* m_pMapSkin = nullptr;
+        std::uint64_t               m_SigSrc = 0, m_SigSkin = 0;      // (what the map was built from: bone count and names)
         std::vector<int>            m_Map;
         std::vector<xmath::fmat4>   m_SrcRest, m_SrcInvRest, m_SkinRest, m_Delta;
 
