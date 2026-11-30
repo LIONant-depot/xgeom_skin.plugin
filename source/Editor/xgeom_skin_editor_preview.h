@@ -365,13 +365,17 @@ namespace xgeom_skin_editor::preview
         {
             if (!m_bReady) return;
 
-            // A fixed light direction, so the shadow is a stable depth cue while the camera orbits; refit to the geometry every frame
+            // A fixed light direction, so the shadow is a stable depth cue while the camera orbits; refit every frame to the geometry AS POSED when a pose
+            // gives its bounds (fitted to the rest bounds, a raised arm left the shadow map: Tomas 2026-11-30, the skeleton editor's test pose)
+            const bool  bPosed      = m_PoseBounds.m_Min.m_X <= m_PoseBounds.m_Max.m_X;
+            const auto  FitCenter   = bPosed ? (m_PoseBounds.m_Min + m_PoseBounds.m_Max) * 0.5f : m_Center;
+            const float FitRadius   = bPosed ? std::max((m_PoseBounds.m_Max - m_PoseBounds.m_Min).Length() * 0.5f, 0.01f) : m_Radius;
             const float VerticalFov = m_LightView.getFov().m_Value;
             const float HFov        = 2.0f * std::atan(m_LightView.getAspect() * std::tan(VerticalFov * 0.5f));
-            const float Distance    = (m_Radius + 0.01f) / std::tan(std::min(VerticalFov, HFov) * 0.5f);
+            const float Distance    = (FitRadius + 0.01f) / std::tan(std::min(VerticalFov, HFov) * 0.5f);
             m_LightView.setNearZ(Distance * 0.1f);
-            m_LightView.setFarZ(Distance + m_Radius * 4.0f);
-            m_LightView.LookAt(Distance, xmath::radian3(-50_xdeg, 35_xdeg, 0_xdeg), m_Center);
+            m_LightView.setFarZ(Distance + FitRadius * 4.0f);
+            m_LightView.LookAt(Distance, xmath::radian3(-50_xdeg, 35_xdeg, 0_xdeg), FitCenter);
             m_ShadowL2C = m_LightView.getW2C();
 
             if (Geom.m_nVertices == 0) return;
@@ -423,10 +427,10 @@ namespace xgeom_skin_editor::preview
 
             // A warm directional key light along the grid shadow's light view (the renderer's shadow clipmap shadows it; its level-0 tiles are
             // sized to the geometry), with a soft fill
-            const float Radius = Geom.m_BBox.getRadius();
+            const float Radius = std::max(Geom.m_BBox.getRadius(), m_PoseBounds.m_Min.m_X <= m_PoseBounds.m_Max.m_X ? (m_PoseBounds.m_Max - m_PoseBounds.m_Min).Length() * 0.5f : 0.0f);      // (as posed, as the shadow's fit)
             xlionrender::scene Scene;
             if (Geom.m_nVertices) Scene.m_Draws.push_back({ .m_Mesh = m_Mesh, .m_L2W = xmath::fmat4::fromIdentity(), .m_Materials = m_Materials, .m_Bounds = m_PoseBounds });
-            Scene.m_Sun     = { .m_Direction = m_Center - m_LightView.getPosition(), .m_Temperature = 6500, .m_Intensity = 4, .m_ShadowTileSize = std::max(Radius * 0.5f, 0.001f) };
+            Scene.m_Sun     = { .m_Direction = (m_PoseBounds.m_Min.m_X <= m_PoseBounds.m_Max.m_X ? (m_PoseBounds.m_Min + m_PoseBounds.m_Max) * 0.5f : m_Center) - m_LightView.getPosition(), .m_Temperature = 6500, .m_Intensity = 4, .m_ShadowTileSize = std::max(Radius * 0.5f, 0.001f) };
             Scene.m_Ambient = { 0.7f, 0.7f, 0.7f };
 
             // The environment cubemap lights instead of the flat fill (a texture that is not a cubemap: the flat fill)
