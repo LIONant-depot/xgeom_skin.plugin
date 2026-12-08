@@ -590,11 +590,12 @@ namespace xgeom_skin
         }
 
         // With the import on the SkeletonRef is the generated skeleton and the AnimationRef the generated package (empty when the model has no clips);
-        // with it off the AnimationRef is empty and the generated skeleton is let go (the user picks one). Returns whether something changed.
+        // with it off the AnimationRef is empty and the SkeletonRef is the user's: a generated skeleton released from the skin (moved out of it: a shared
+        // skeleton, R246) stays; one that is still the skin's virtual resource the editor lets go (its SyncImported). Returns whether something changed.
         bool SyncImportedAnimation(xresource::instance_guid Owner, bool bHasAnimations) noexcept
         {
             const bool bImport   = m_bImportSkeletonAndAnimation && !m_ImportAsset.empty();      // (nothing imported yet: no generated skeleton to point at - a red guid of nothing confused Tomas, 2026-11-27)
-            const auto Skeleton  = bImport ? ImportedSkeleton(Owner) : (m_SkeletonRef.m_Instance == ImportedSkeleton(Owner) ? xresource::instance_guid{} : m_SkeletonRef.m_Instance);
+            const auto Skeleton  = bImport ? ImportedSkeleton(Owner) : m_SkeletonRef.m_Instance;
             const auto Animation = bImport && bHasAnimations ? ImportedAnimations(Owner) : xresource::instance_guid{};
             bool bChanged        = m_SkeletonRef.m_Instance != Skeleton || m_AnimationRef.m_Instance != Animation;
             if (m_bMergeAllMeshes && m_AllMeshesDetails.m_Name.empty() && !m_ImportAsset.empty())      // (the merged mesh is named after the file it comes from; the user may rename it - an empty name was an error, Tomas 2026-11-27)

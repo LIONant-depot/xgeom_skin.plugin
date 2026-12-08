@@ -272,6 +272,15 @@ namespace xgeom_skin_editor
             auto* pDesc = Desc();
             if (!pDesc) return;
             if (pDesc->SyncImportedAnimation(m_Document.m_Guid.m_Instance, m_Details.m_bHasAnimations)) m_Document.m_bDirty = true;
+            // The import off: a generated skeleton that is still the skin's own (virtual: nothing compiles it now) is let go, the user picks one;
+            // one released from the skin (a normal resource now, R246) stays
+            if (const auto Generated = xgeom_skin::ImportedSkeleton(m_Document.m_Guid.m_Instance)
+                ; !(pDesc->m_bImportSkeletonAndAnimation && !pDesc->m_ImportAsset.empty()) && pDesc->m_SkeletonRef.m_Instance == Generated
+                && xresource_editor::g_LibMgr.IsVirtualResource({ Generated, xrsc::skeleton_type_guid_v }))
+            {
+                pDesc->m_SkeletonRef.m_Instance = {};
+                m_Document.m_bDirty = true;
+            }
             m_Settings.m_bAnimFromSkin = pDesc->m_bImportSkeletonAndAnimation;
             if (m_Settings.m_bAnimFromSkin) m_Settings.m_PreviewAnimRef = pDesc->m_AnimationRef;
         }
