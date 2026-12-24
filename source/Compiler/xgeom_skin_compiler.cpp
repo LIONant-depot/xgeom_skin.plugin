@@ -95,6 +95,7 @@ namespace xgeom_skin_compiler
             Settings.m_bStaticGeometry = false;   // activates assimp's bone-weight import path
             Settings.m_pGeom = &m_RawGeom;
             Settings.m_pNode = &m_RootNode;
+            Settings.m_pUnits = &m_Units;
             if (m_bImportedSkeleton)                            Settings.m_pSkeleton = &m_RawSkeleton;
             if (m_bImportedSkeleton)                            Settings.m_pAnims    = &m_RawAnims;   // only to know whether the model has clips
 
@@ -1588,8 +1589,8 @@ xerr ConvertToCompilerMesh(void)
             if (m_bImportedSkeleton)
             {
                 // The skeleton is the master: the skin takes its pre-transform from it (the vertices follow it in ApplyingSkeletonPreTransform). The skeleton as the
-                // user has it now, or as it will be made the first time (no pre-transform: it is theirs to set, in the skeleton)
-                xskeleton_desc::descriptor Skeleton;
+                // user has it now, or as it will be made the first time (the file's units to meters, and no pre-transform: it is theirs to set, in the skeleton)
+                xskeleton_desc::descriptor Skeleton; Skeleton.SetupNew();
                 Skeleton.m_ImportAsset = m_Descriptor.m_ImportAsset;
                 {
                     const auto                   Value = m_Descriptor.m_SkeletonRef.m_Instance.m_Value;
@@ -1598,6 +1599,8 @@ xerr ConvertToCompilerMesh(void)
                     if (!Existing.Serialize(true, std::format(L"{}/Skeleton/{:02X}/{:02X}/{:X}.desc/Descriptor.txt", m_ProjectPaths.m_Descriptors, Value & 0xFF, (Value >> 8) & 0xFF, Value), C))
                         Skeleton = std::move(Existing);
                 }
+                if (const auto Text = xskeleton_desc::merge::ApplyUnits(Skeleton, xraw3d::assimp_v3::ResolveUnits(m_Units, m_RawGeom.m_Vertex, xskeleton_desc::merge::largest_character_v)); !Text.empty())
+                    LogMessage(xresource_pipeline::msg_type::INFO, std::string(Text));
                 // The same runtime joints the skeleton compiler keeps (documentation/Editors/skeleton_runtime_folding_plan.md)
                 {
                     auto Joints = m_RawSkeleton.RuntimeJoints();
@@ -1700,7 +1703,7 @@ xerr ConvertToCompilerMesh(void)
 
             if (m_bImportedSkeleton)
             {
-                xskeleton_desc::descriptor Skeleton;
+                xskeleton_desc::descriptor Skeleton; Skeleton.SetupNew();
                 Skeleton.m_ImportAsset = m_Descriptor.m_ImportAsset;
                 EmitVirtual("Skeleton", { m_Descriptor.m_SkeletonRef.m_Instance, xrsc::skeleton_type_guid_v }, Skeleton, Named("Skeleton")
                     , [](xskeleton_desc::descriptor& Existing, const xskeleton_desc::descriptor& Fresh) { Existing.m_ImportAsset = Fresh.m_ImportAsset; }      // the bones, the masks, the pre-transform: the user's
@@ -1806,6 +1809,7 @@ xerr ConvertToCompilerMesh(void)
         xgeom_skin::geom              m_FinalGeom;
         std::vector<mesh>               m_CompilerMesh;
         xraw3d::geom                    m_RawGeom;
+        xraw3d::assimp_v3::units        m_Units;                        // of the source file (LoadRaw)
         xraw3d::assimp_v3::node         m_RootNode;
         std::unordered_map<std::string, int> m_BoneNameToSkelIndex;   // built once by BuildBoneNameMap()
         bool                            m_bImportedSkeleton = false;    // the skeleton is the one this compile makes
