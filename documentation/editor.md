@@ -24,7 +24,7 @@ render pass on the window before the frame's UI is rendered, then the geometry i
 | Scene Hierarchy | the nodes of the model (right click a node: merge groups, delete) |
 | Description | the descriptor |
 
-**Human** (in the viewport's own bar) stands a person of 1.8 m beside the model, with the model's height and its length written along two lines, in metres, or in centimetres under one. A fox whose shoulder stands at a person's chest is seen at once. To make a
+**Human** (in the viewport's own bar) stands a person of 1.8 m beside the model, with the model's height and its length written along two lines, in metres, or in centimetres under one. The camera moves back until both are in the picture, and returns when the person is hidden again; if you have moved it meanwhile, it stays where you put it. A fox whose shoulder stands at a person's chest is seen at once. To make a
 model smaller or larger, scale the skeleton (**PreTransform / Scale** in its Description, or the scale handles in the Skeleton editor): the skin and the clips that are bound to it follow when they are compiled.
 
 ## Commands
@@ -46,7 +46,7 @@ Run as `<resource name>\<Command>`. Paths, values and node paths are text, in qu
 | `ApplyImportCompressions` | sets the compression of the generated textures to the `ImportMaterials` compressions (a color map, a color map that cuts out, a normal map, the ORME), overwriting what was chosen for them; textures of a constant stay as they are (undoable). The Description panel has the button, with a confirmation. |
 | `Save`, `Compile`, `Undo`, `Redo` | |
 | `CompileStatus [-Lines n]` | how the last compile went: state, unsaved changes, validation errors, the end of the log |
-| `SetCamera [-Yaw -Pitch -Distance -Target x,y,z]`, `GetCamera`, `FrameSubject` | the preview camera (degrees), read back, or refitted to the subject (view state, not undoable) |
+| `SetCamera [-Yaw -Pitch -Distance -Target x,y,z] [-Human true\|false]`, `GetCamera`, `FrameSubject` | the preview camera (degrees), read back, or refitted to the subject (view state, not undoable). `-Human`: the Human button |
 
 Each node command snapshots the descriptor first, so undo restores everything it touched. A node is named by its path from the scene root,
 e.g. `RootNode/Armature/Body`.

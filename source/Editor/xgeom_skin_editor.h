@@ -434,7 +434,7 @@ namespace xgeom_skin_editor
         void RenderViewport() noexcept
         {
             m_CameraToolbar.Render(ImGui::GetContentRegionAvail(), m_Preview.m_State, [this] { RenderViewportBody(); }
-                                  , [](bool bHorizontal, float ButtonHeight) { xeditor::scale_reference::Button(bHorizontal, ButtonHeight); });
+                                  , [this](bool bHorizontal, float ButtonHeight) { xeditor::scale_reference::Button(bHorizontal, ButtonHeight, &m_Preview.m_Distance); });
         }
 
         void RenderViewportBody() noexcept
@@ -473,6 +473,7 @@ namespace xgeom_skin_editor
             ImGui::PopClipRect();
             {   // the human scale reference: 1.8 m beside the mesh
                 xmath::fvec3 BoxMin = pGeom->m_BBox.m_Min, BoxMax = pGeom->m_BBox.m_Max;
+                xeditor::scale_reference::FrameBeside(m_Preview.m_Distance, m_Preview.m_Target, m_Preview.m_View, Min, Avail, BoxMin, BoxMax);
                 xeditor::scale_reference::DrawBesideBox(*ImGui::GetWindowDrawList(), m_Preview.m_View.getW2C(), m_Preview.m_View.getPosition(), Min, Avail, BoxMin, BoxMax);
             }
             m_Preview.DrawOverlay();
