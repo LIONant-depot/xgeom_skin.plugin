@@ -24,6 +24,9 @@ render pass on the window before the frame's UI is rendered, then the geometry i
 | Scene Hierarchy | the nodes of the model (right click a node: merge groups, delete) |
 | Description | the descriptor |
 
+**Human** (in the viewport's own bar) stands a person of 1.8 m beside the model, with the model's height and its length written along two lines, in metres, or in centimetres under one. A fox whose shoulder stands at a person's chest is seen at once. To make a
+model smaller or larger, scale the skeleton (**PreTransform / Scale** in its Description, or the scale handles in the Skeleton editor): the skin and the clips that are bound to it follow when they are compiled.
+
 ## Commands
 
 Run as `<resource name>\<Command>`. Paths, values and node paths are text, in quotes.
